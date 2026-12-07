@@ -1,0 +1,67 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import {
+  ANNOUNCEMENTS,
+  BILLS,
+  TICKETS,
+  TODAY,
+  WAITLIST,
+  type Announcement,
+  type Bill,
+  type Ticket,
+  type TicketStatus,
+} from './fixtures'
+
+/**
+ * In-memory admin state seeded from fixtures. Milestone 2+ replaces these
+ * actions with server functions backed by Netlify Database.
+ */
+interface AdminStore {
+  bills: Bill[]
+  tickets: Ticket[]
+  announcements: Announcement[]
+  waitlist: typeof WAITLIST
+  markPaid: (billId: string, method: string) => void
+  setTicketStatus: (id: string, status: TicketStatus) => void
+  addAnnouncement: (a: Pick<Announcement, 'title' | 'body'>) => void
+}
+
+const Ctx = createContext<AdminStore | null>(null)
+
+export function AdminStoreProvider({ children }: { children: ReactNode }) {
+  const [bills, setBills] = useState(BILLS)
+  const [tickets, setTickets] = useState(TICKETS)
+  const [announcements, setAnnouncements] = useState(ANNOUNCEMENTS)
+
+  const value = useMemo<AdminStore>(
+    () => ({
+      bills,
+      tickets,
+      announcements,
+      waitlist: WAITLIST,
+      markPaid: (billId, method) =>
+        setBills((bs) =>
+          bs.map((b) =>
+            b.id === billId
+              ? { ...b, status: 'lunas' as const, paidAt: TODAY.toISOString().slice(0, 10), method, proof: true }
+              : b,
+          ),
+        ),
+      setTicketStatus: (id, status) =>
+        setTickets((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t))),
+      addAnnouncement: (a) =>
+        setAnnouncements((as) => [
+          { ...a, id: `a${Date.now()}`, date: TODAY.toISOString().slice(0, 10) },
+          ...as,
+        ]),
+    }),
+    [bills, tickets, announcements],
+  )
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useAdmin() {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useAdmin must be used inside AdminStoreProvider')
+  return v
+}
