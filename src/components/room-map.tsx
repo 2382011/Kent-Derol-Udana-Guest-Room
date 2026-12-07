@@ -24,12 +24,15 @@ const STATUS_LABEL: Record<Room['status'], string> = {
 }
 
 export function RoomMap({
+  rooms = ROOMS,
   onSelect,
   renderMeta,
 }: {
+  rooms?: Room[]
   onSelect?: (room: Room) => void
   renderMeta?: (room: Room) => React.ReactNode
 }) {
+
   const [filter, setFilter] = useState<RoomTypeId | 'all'>('all')
 
   return (
@@ -57,7 +60,7 @@ export function RoomMap({
               <span className="font-display text-xl font-semibold">{floor}</span>
             </div>
             <div className="grid flex-1 grid-cols-3 gap-2 sm:grid-cols-6">
-              {ROOMS.filter((r) => r.floor === floor).map((room) => {
+              {rooms.filter((r) => r.floor === floor).map((room) => {
                 const Icon = TYPE_ICON[room.type]
                 const dim = filter !== 'all' && filter !== room.type
                 const className = cn(

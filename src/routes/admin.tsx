@@ -1,10 +1,16 @@
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
-import { BedDouble, ExternalLink, LayoutDashboard, Megaphone, Receipt, Users } from 'lucide-react'
+import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
+import { BedDouble, ExternalLink, LayoutDashboard, LogOut, Megaphone, Receipt, Users } from 'lucide-react'
+import { toast } from 'sonner'
 import { AdminStoreProvider, useAdmin } from '@/lib/admin-store'
+import { checkAdminAuth, logoutAdmin } from '@/lib/auth'
 import { KOS } from '@/lib/fixtures'
 import { billState } from '@/lib/format'
 
 export const Route = createFileRoute('/admin')({
+  beforeLoad: async () => {
+    const isAuth = await checkAdminAuth()
+    if (!isAuth) throw redirect({ to: '/login' })
+  },
   head: () => ({ meta: [{ title: `Pengelola · ${KOS.name}` }] }),
   component: AdminLayout,
 })
@@ -18,6 +24,14 @@ const NAV = [
 ] as const
 
 function AdminLayout() {
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    await logoutAdmin()
+    toast.success('Anda telah keluar')
+    await navigate({ to: '/login' })
+  }
+
   return (
     <AdminStoreProvider>
       <div className="min-h-screen bg-muted/40 md:flex">
@@ -41,6 +55,13 @@ function AdminLayout() {
             <Link to="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm opacity-70 hover:opacity-100">
               <ExternalLink className="size-4" /> Lihat halaman publik
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm opacity-75 transition-colors hover:bg-sidebar-accent hover:opacity-100"
+            >
+              <LogOut className="size-4" /> Keluar
+            </button>
             <div className="flex items-center gap-3 rounded-lg bg-sidebar-accent p-3">
               <span className="flex size-9 items-center justify-center rounded-full bg-sidebar-primary text-sm font-semibold">BS</span>
               <div className="text-sm leading-tight">
@@ -54,13 +75,15 @@ function AdminLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-sidebar px-4 text-sidebar-foreground md:hidden">
             <Brand compact />
-            <Link to="/" className="text-xs opacity-75">
-              Halaman publik
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link to="/" className="text-xs opacity-75">
+                Halaman publik
+              </Link>
+              <button type="button" onClick={handleLogout} className="text-xs opacity-75 hover:opacity-100">
+                Keluar
+              </button>
+            </div>
           </header>
-          <div className="border-b border-warning/40 bg-warning/15 px-4 py-2 text-center text-xs text-foreground sm:px-6">
-            Mode pratinjau — menampilkan data contoh. Perubahan belum tersimpan permanen.
-          </div>
           <main className="mx-auto w-full max-w-content flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10">
             <Outlet />
           </main>

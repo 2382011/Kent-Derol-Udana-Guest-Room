@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { getRooms } from '@/lib/queries'
 import {
   ArrowRight,
   Check,
@@ -33,12 +34,17 @@ import {
 } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { RoomMap, TYPE_ICON } from '@/components/room-map'
-import { HOUSE_RULES, INCLUDED, KOS, ROOMS, ROOM_TYPES, type RoomTypeId } from '@/lib/fixtures'
+import { HOUSE_RULES, INCLUDED, KOS, ROOM_TYPES, type RoomTypeId } from '@/lib/fixtures'
 import { cdn, formatDate, formatRupiah, ownerWaLink } from '@/lib/format'
 
 export const Route = createFileRoute('/')({
+  loader: async () => {
+    const rooms = await getRooms()
+    return { rooms }
+  },
   component: Home,
 })
+
 
 const NAV = [
   { href: '#kamar', label: 'Tipe Kamar' },
@@ -52,8 +58,10 @@ const INCLUDED_ICONS = [Lightbulb, Wifi, Droplets, Sofa, ShieldCheck, Sparkles]
 const RULE_ICONS = [KeyRound, Moon, Users, HeartHandshake]
 
 function Home() {
-  const available = ROOMS.filter((r) => r.status === 'kosong')
-  const soon = ROOMS.filter((r) => r.status === 'segera-kosong')
+  const { rooms } = Route.useLoaderData()
+  const available = rooms.filter((r) => r.status === 'kosong')
+  const soon = rooms.filter((r) => r.status === 'segera-kosong')
+
 
   return (
     <div className="min-h-screen">
@@ -128,8 +136,8 @@ function Home() {
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {ROOM_TYPES.map((t) => {
-            const rooms = ROOMS.filter((r) => r.type === t.id)
-            const free = rooms.filter((r) => r.status !== 'terisi').length
+            const filtered = rooms.filter((r) => r.type === t.id)
+            const free = filtered.filter((r) => r.status !== 'terisi').length
             const Icon = TYPE_ICON[t.id]
             return (
               <article key={t.id} className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -141,7 +149,7 @@ function Home() {
                     className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                   />
                   <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium backdrop-blur">
-                    <Icon className="size-3.5" /> {rooms.length} kamar
+                    <Icon className="size-3.5" /> {filtered.length} kamar
                   </span>
                   <span
                     className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${free ? 'bg-success text-white' : 'bg-foreground/80 text-background'}`}

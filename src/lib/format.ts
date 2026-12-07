@@ -1,4 +1,4 @@
-import { KOS, ROOMS, RESIDENTS, ROOM_TYPES, TODAY, type Bill, type Resident } from './fixtures'
+﻿import { KOS, ROOMS, RESIDENTS, ROOM_TYPES, TODAY, type Bill, type Resident } from './fixtures'
 
 const rupiah = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -24,8 +24,7 @@ export const formatPeriod = (period: string) =>
   formatDate(period, { month: 'long', year: 'numeric' })
 
 /** Image CDN URL for a file in /public. */
-export const cdn = (src: string, w: number) =>
-  `/.netlify/images?url=${encodeURIComponent(src)}&w=${w}&fm=webp&q=75`
+export const cdn = (src: string, _w: number) => src
 
 export const waLink = (phone: string, text: string) =>
   `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
@@ -67,7 +66,7 @@ export function reminderText(r: Resident, b: Bill) {
     state === 'terlambat'
       ? `sudah lewat ${days} hari dari jatuh tempo ${formatDate(b.dueDate)}`
       : `jatuh tempo pada ${formatDate(b.dueDate)}`
-  return `Halo ${first}, ini tagihan kos ${KOS.shortName} kamar ${r.roomId} untuk periode ${formatPeriod(b.period)} sebesar ${formatRupiah(b.amount)}, ${when}. Mohon transfer dan kirimkan bukti pembayarannya ya. Kalau ada kendala, silakan bicara langsung dengan saya. Terima kasih 🙏\n\n— ${KOS.owner}`
+  return `Halo ${first}, ini tagihan kos ${KOS.shortName} kamar ${r.roomId} untuk periode ${formatPeriod(b.period)} sebesar ${formatRupiah(b.amount)}, ${when}. Mohon transfer dan kirimkan bukti pembayarannya ya. Kalau ada kendala, silakan bicara langsung dengan saya. Terima kasih ðŸ™\n\nâ€” ${KOS.owner}`
 }
 
 export const initials = (name: string) =>
@@ -76,3 +75,4 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((p) => p[0])
     .join('')
+
