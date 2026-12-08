@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { BedDouble, ExternalLink, LayoutDashboard, LogOut, Megaphone, Receipt, Users } from 'lucide-react'
+import { BedDouble, CalendarCheck, ExternalLink, LayoutDashboard, LogOut, Megaphone, Receipt, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { AdminStoreProvider, useAdmin } from '@/lib/admin-store'
 import { checkAdminAuth, logoutAdmin } from '@/lib/auth'
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/admin')({
 
 const NAV = [
   { to: '/admin', label: 'Ringkasan', icon: LayoutDashboard, exact: true },
+  { to: '/admin/pesanan', label: 'Pesanan', icon: CalendarCheck },
   { to: '/admin/tagihan', label: 'Tagihan', icon: Receipt },
   { to: '/admin/penghuni', label: 'Penghuni', icon: Users },
   { to: '/admin/kamar', label: 'Kamar', icon: BedDouble },
@@ -90,7 +91,7 @@ function AdminLayout() {
         </div>
 
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
           aria-label="Menu pengelola"
         >
           {NAV.map((n) => (

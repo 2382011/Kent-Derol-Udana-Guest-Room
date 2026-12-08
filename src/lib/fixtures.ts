@@ -333,3 +333,10 @@ export const WAITLIST: WaitlistEntry[] = [
   { id: 'w2', name: 'Imanuel Sitorus', phone: '6281300000002', wants: 'standar', people: 1, moveIn: '2027-01', createdAt: '2026-11-26' },
   { id: 'w3', name: 'Josua Hasibuan', phone: '6281300000003', wants: 'km-dalam', people: 1, moveIn: '2027-02', createdAt: '2026-12-02' },
 ]
+
+export const PAYMENT_INFO = {
+  bankName: 'Bank Mandiri',
+  accountNumber: '1234567890',
+  accountHolder: 'Burken F Sihotang',
+  eWallet: 'DANA / GoPay / QRIS: 0812-3456-7890',
+} as const

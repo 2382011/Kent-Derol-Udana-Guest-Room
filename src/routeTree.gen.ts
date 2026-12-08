@@ -16,6 +16,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminKamarRouteImport } from './routes/admin.kamar'
 import { Route as AdminKomunikasiRouteImport } from './routes/admin.komunikasi'
 import { Route as AdminPenghuniRouteImport } from './routes/admin.penghuni'
+import { Route as AdminPesananRouteImport } from './routes/admin.pesanan'
 import { Route as AdminTagihanRouteImport } from './routes/admin.tagihan'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const AdminPenghuniRoute = AdminPenghuniRouteImport.update({
   path: '/penghuni',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPesananRoute = AdminPesananRouteImport.update({
+  id: '/pesanan',
+  path: '/pesanan',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTagihanRoute = AdminTagihanRouteImport.update({
   id: '/tagihan',
   path: '/tagihan',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/admin/kamar': typeof AdminKamarRoute
   '/admin/komunikasi': typeof AdminKomunikasiRoute
   '/admin/penghuni': typeof AdminPenghuniRoute
+  '/admin/pesanan': typeof AdminPesananRoute
   '/admin/tagihan': typeof AdminTagihanRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/admin/kamar': typeof AdminKamarRoute
   '/admin/komunikasi': typeof AdminKomunikasiRoute
   '/admin/penghuni': typeof AdminPenghuniRoute
+  '/admin/pesanan': typeof AdminPesananRoute
   '/admin/tagihan': typeof AdminTagihanRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/admin/kamar': typeof AdminKamarRoute
   '/admin/komunikasi': typeof AdminKomunikasiRoute
   '/admin/penghuni': typeof AdminPenghuniRoute
+  '/admin/pesanan': typeof AdminPesananRoute
   '/admin/tagihan': typeof AdminTagihanRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/admin/kamar'
     | '/admin/komunikasi'
     | '/admin/penghuni'
+    | '/admin/pesanan'
     | '/admin/tagihan'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/admin/kamar'
     | '/admin/komunikasi'
     | '/admin/penghuni'
+    | '/admin/pesanan'
     | '/admin/tagihan'
     | '/admin'
   id:
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/admin/kamar'
     | '/admin/komunikasi'
     | '/admin/penghuni'
+    | '/admin/pesanan'
     | '/admin/tagihan'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -178,6 +190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPenghuniRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/pesanan': {
+      id: '/admin/pesanan'
+      path: '/pesanan'
+      fullPath: '/admin/pesanan'
+      preLoaderRoute: typeof AdminPesananRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/tagihan': {
       id: '/admin/tagihan'
       path: '/tagihan'
@@ -192,6 +211,7 @@ interface AdminRouteChildren {
   AdminKamarRoute: typeof AdminKamarRoute
   AdminKomunikasiRoute: typeof AdminKomunikasiRoute
   AdminPenghuniRoute: typeof AdminPenghuniRoute
+  AdminPesananRoute: typeof AdminPesananRoute
   AdminTagihanRoute: typeof AdminTagihanRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -200,6 +220,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminKamarRoute: AdminKamarRoute,
   AdminKomunikasiRoute: AdminKomunikasiRoute,
   AdminPenghuniRoute: AdminPenghuniRoute,
+  AdminPesananRoute: AdminPesananRoute,
   AdminTagihanRoute: AdminTagihanRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

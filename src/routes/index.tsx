@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { getRooms } from '@/lib/queries'
+import { createBooking, getRooms } from '@/lib/queries'
+
 import {
   ArrowRight,
   Check,
@@ -32,10 +33,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { RoomMap, TYPE_ICON } from '@/components/room-map'
-import { HOUSE_RULES, INCLUDED, KOS, ROOM_TYPES, type RoomTypeId } from '@/lib/fixtures'
-import { cdn, formatDate, formatRupiah, ownerWaLink } from '@/lib/format'
+import { HOUSE_RULES, INCLUDED, KOS, PAYMENT_INFO, ROOM_TYPES, type Room, type RoomTypeId } from '@/lib/fixtures'
+import { cdn, formatDate, formatRupiah, ownerWaLink, roomTypeOf } from '@/lib/format'
 
 export const Route = createFileRoute('/')({
   loader: async () => {
@@ -61,6 +62,9 @@ function Home() {
   const { rooms } = Route.useLoaderData()
   const available = rooms.filter((r) => r.status === 'kosong')
   const soon = rooms.filter((r) => r.status === 'segera-kosong')
+  const router = useRouter()
+const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
+
 
 
   return (
@@ -189,7 +193,21 @@ function Home() {
             Lihat kamar mana yang kosong atau akan kosong. Kalau semua penuh, daftar tunggu saja — kami kabari begitu ada kamar.
           </SectionHeading>
           <div className="mt-8 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
-            <RoomMap />
+            <RoomMap
+  rooms={rooms}
+  onSelect={(room) => setSelectedRoom(room)}
+/>
+
+<BookingSheet
+  room={selectedRoom}
+  onClose={() => setSelectedRoom(null)}
+  onBooked={async () => {
+    setSelectedRoom(null)
+    await router.invalidate()
+  }}
+/>
+
+
           </div>
         </div>
       </section>
@@ -446,5 +464,217 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
       <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">{title}</h2>
       {children && <p className="mt-3 text-muted-foreground">{children}</p>}
     </div>
+  )
+}
+
+function BookingSheet({
+  room,
+  onClose,
+  onBooked,
+}: {
+  room: Room | null
+  onClose: () => void
+  onBooked: () => Promise<void>
+}) {
+  const [guestName, setGuestName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [study, setStudy] = useState('')
+  const [checkIn, setCheckIn] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('Transfer Bank')
+  const [proofImage, setProofImage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  if (!room) return null
+  const type = roomTypeOf(room.type)
+  const isAvailable = room.status === 'kosong'
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        const maxWidth = 800
+        const scale = Math.min(1, maxWidth / img.width)
+        canvas.width = img.width * scale
+        canvas.height = img.height * scale
+        const ctx = canvas.getContext('2d')
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height)
+        setProofImage(canvas.toDataURL('image/jpeg', 0.75))
+      }
+      img.src = reader.result as string
+    }
+    reader.readAsDataURL(file)
+  }
+
+  async function handleBooking(e: React.FormEvent) {
+    e.preventDefault()
+    if (!room) return
+    try {
+      setSubmitting(true)
+      await createBooking({
+        data: {
+          roomId: room.id,
+          guestName,
+          phone,
+          study,
+          checkIn,
+          paymentMethod,
+          amount: room.price,
+          proofImage: proofImage || undefined,
+        },
+      })
+      toast.success(`Kamar ${room.number} berhasil dipesan!`)
+      const msg = `Halo Pak, saya baru saja memesan Kamar ${room.number} (${type.name}) di ${KOS.name}.\n\nNama: ${guestName}\nKampus/Jurusan: ${study}\nRencana Masuk: ${checkIn}\nMetode Bayar: ${paymentMethod} (${formatRupiah(room.price)})\n\nBukti pembayaran sudah saya unggah di website (dan saya lampirkan juga di chat ini).`
+      window.open(ownerWaLink(msg), '_blank', 'noreferrer')
+      setProofImage('')
+      await onBooked()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal memesan kamar')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Sheet open={!!room} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <div className="flex items-center gap-2">
+            <SheetTitle className="font-display text-2xl">Kamar {room.number}</SheetTitle>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                room.status === 'kosong'
+                  ? 'bg-success text-white'
+                  : room.status === 'segera-kosong'
+                    ? 'bg-warning text-foreground'
+                    : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {room.status === 'kosong'
+                ? 'Tersedia'
+                : room.status === 'segera-kosong'
+                  ? `Kosong ${formatDate(room.availableFrom!, { day: 'numeric', month: 'short' })}`
+                  : 'Terisi'}
+            </span>
+          </div>
+          <SheetDescription>
+            Lantai {room.floor} · {type.name} · <strong>{formatRupiah(room.price)}</strong>/bulan
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="mt-4 space-y-5 px-4 pb-8">
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <img
+              src={cdn(type.image, 600)}
+              alt={`Foto ${type.name}`}
+              className="aspect-[16/9] w-full object-cover"
+            />
+            <div className="space-y-2.5 p-3.5 text-sm">
+              <p className="font-medium text-foreground">{type.tagline}</p>
+              {type.note && (
+                <p className="rounded-lg bg-secondary/80 px-2.5 py-1.5 text-xs italic text-muted-foreground">
+                  Catatan: {type.note}
+                </p>
+              )}
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Fasilitas Kamar & Kos
+                </p>
+                <ul className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                  {type.features.map((f) => (
+                    <li key={f} className="flex items-start gap-1.5">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                  <li className="flex items-start gap-1.5">
+                    <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    <span>Listrik, Air & Wi-Fi Gratis</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {!isAvailable ? (
+            <div className="rounded-xl border bg-muted p-4 text-sm text-muted-foreground">
+              Kamar ini sedang <strong>{room.status === 'terisi' ? 'Terisi' : `Segera Kosong mulai ${formatDate(room.availableFrom!, { day: 'numeric', month: 'long' })}`}</strong>. Silakan pilih kamar berwarna hijau untuk pemesanan langsung atau isi formulir Daftar Tunggu di bawah.
+            </div>
+          ) : (
+            <form onSubmit={handleBooking} className="space-y-4">
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-sm">
+                <p className="font-semibold text-primary">Instruksi Pembayaran Sewa Bulan Pertama</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Transfer sebesar <strong>{formatRupiah(room.price)}</strong> ke:
+                </p>
+                <p className="mt-1 font-mono text-xs font-semibold">
+                  {PAYMENT_INFO.bankName} {PAYMENT_INFO.accountNumber} a.n. {PAYMENT_INFO.accountHolder}
+                </p>
+                <p className="text-xs text-muted-foreground">{PAYMENT_INFO.eWallet}</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bk-name">Nama Lengkap</Label>
+                <Input id="bk-name" required value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Contoh: Rina Sihombing" />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bk-phone">Nomor WhatsApp</Label>
+                <Input id="bk-phone" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0812xxxxxxxx" />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bk-study">Kampus / Jurusan</Label>
+                <Input id="bk-study" required value={study} onChange={(e) => setStudy(e.target.value)} placeholder="Contoh: UNAI · Teknik Informatika" />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bk-date">Tanggal Rencana Masuk</Label>
+                <Input id="bk-date" type="date" required value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Metode Pembayaran</Label>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Transfer Bank">Transfer Bank ({PAYMENT_INFO.bankName})</SelectItem>
+                    <SelectItem value="QRIS / E-Wallet">QRIS / DANA / GoPay</SelectItem>
+                    <SelectItem value="Bayar di Tempat (DP)">Bayar di Tempat saat Survei</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bk-proof">Upload Bukti Transfer (Opsional jika bayar di tempat)</Label>
+                <Input
+                  id="bk-proof"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                />
+                {proofImage && (
+                  <img
+                    src={proofImage}
+                    alt="Pratinjau bukti transfer"
+                    className="mt-2 max-h-48 w-full rounded-lg border bg-muted/30 object-contain p-1"
+                  />
+                )}
+              </div>
+
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? 'Memproses Pesanan...' : 'Pesan Kamar & Konfirmasi ke WA'}
+              </Button>
+            </form>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }
