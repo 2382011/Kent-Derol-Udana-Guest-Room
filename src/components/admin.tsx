@@ -66,7 +66,8 @@ export function Avatar({ name, className }: { name: string; className?: string }
 }
 
 export function BillRow({ bill, showPeriod }: { bill: Bill; showPeriod?: boolean }) {
-  const res = residentOf(bill.residentId)
+  const { residents } = useAdmin()
+  const res = residents.find((r) => r.id === bill.residentId) ?? residentOf(bill.residentId)
   const { state } = billState(bill)
   const [open, setOpen] = useState(false)
 
@@ -114,9 +115,10 @@ function MarkPaidDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
-  const { markPaid } = useAdmin()
-  const res = residentOf(bill.residentId)
+  const { markPaid, residents } = useAdmin()
+  const res = residents.find((r) => r.id === bill.residentId) ?? residentOf(bill.residentId)
   const [method, setMethod] = useState('Transfer BCA')
+  const [saving, setSaving] = useState(false)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -141,19 +143,27 @@ function MarkPaidDialog({
           </p>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
             Batal
           </Button>
           <Button
-            onClick={() => {
-              markPaid(bill.id, method)
-              onOpenChange(false)
-              toast.success(`Pembayaran ${res.name.split(' ')[0]} tercatat`, {
-                description: `${formatPeriod(bill.period)} · ${formatRupiah(bill.amount)}`,
-              })
+            disabled={saving}
+            onClick={async () => {
+              try {
+                setSaving(true)
+                await markPaid(bill.id, method)
+                onOpenChange(false)
+                toast.success(`Pembayaran ${res.name.split(' ')[0]} tercatat`, {
+                  description: `${formatPeriod(bill.period)} · ${formatRupiah(bill.amount)}`,
+                })
+              } catch {
+                toast.error('Gagal menyimpan pembayaran ke database')
+              } finally {
+                setSaving(false)
+              }
             }}
           >
-            Simpan pembayaran
+            {saving ? 'Menyimpan...' : 'Simpan pembayaran'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -145,3 +145,38 @@ export const rejectBooking = createServerFn({ method: 'POST' })
 
     return { ok: true };
   });
+
+  import type { Bill } from './fixtures';
+
+export const getBills = createServerFn({ method: 'GET' }).handler(async () => {
+  const rows = await sql`
+    SELECT
+      id,
+      resident_id AS "residentId",
+      period,
+      due_date AS "dueDate",
+      amount,
+      status,
+      paid_at AS "paidAt",
+      method,
+      proof
+    FROM bills
+    ORDER BY due_date ASC
+  `;
+  return rows as Bill[];
+});
+
+export const markBillPaid = createServerFn({ method: 'POST' })
+  .validator((data: { billId: string; method: string; paidAt: string }) => data)
+  .handler(async ({ data }) => {
+    await sql`
+      UPDATE bills
+      SET
+        status = 'lunas',
+        method = ${data.method},
+        paid_at = ${data.paidAt},
+        proof = TRUE
+      WHERE id = ${data.billId}
+    `;
+    return { ok: true };
+  });
